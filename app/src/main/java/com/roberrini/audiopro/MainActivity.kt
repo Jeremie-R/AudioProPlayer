@@ -2,15 +2,16 @@ package com.roberrini.audiopro
 
 import android.graphics.Color
 import android.os.Bundle
-import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
+import androidx.fragment.app.FragmentActivity
 import com.roberrini.audiopro.ui.AudioProApp
 import com.roberrini.audiopro.ui.AudioProTheme
 
-class MainActivity : ComponentActivity() {
+// FragmentActivity because the cast device picker is a dialog fragment.
+class MainActivity : FragmentActivity() {
     private val vm: SpeakerViewModel by viewModels()
 
     override fun onCreate(savedInstanceState: Bundle?) {

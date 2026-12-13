@@ -1,7 +1,11 @@
 <resources>
-    <style name="Theme.AudioProPlayer" parent="android:Theme.Material.NoActionBar">
+    <!-- AppCompat so Google's cast device picker gets real colours; the Compose screens set their own. -->
+    <style name="Theme.AudioProPlayer" parent="Theme.AppCompat.NoActionBar">
+        <item name="colorPrimary">#FF2A2C33</item>
+        <item name="colorPrimaryDark">#FF15161A</item>
+        <item name="colorAccent">#FFE8B04B</item>
         <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:navigationBarColor">@android:color/transparent</item>
-        <item name="android:windowBackground">#FF15161A</item>
+        <item name="android:windowBackground">@color/window_background</item>
     </style>
 </resources>

@@ -114,6 +114,7 @@ fun RadioScreen(state: UiState, vm: SpeakerViewModel, snackbarHost: @Composable 
                         ConnectionLabel(state.connection)
                     }
                 },
+                actions = { CastButton(Modifier.padding(end = 8.dp)) },
             )
         },
     ) { padding ->
@@ -125,6 +126,9 @@ fun RadioScreen(state: UiState, vm: SpeakerViewModel, snackbarHost: @Composable 
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             item(key = "problem", span = { GridItemSpan(maxLineSpan) }) { ProblemRail(state, vm) }
+            state.castDevice?.let { device ->
+                item(key = "cast", span = { GridItemSpan(maxLineSpan) }) { CastingCard(device, state.castStation, vm) }
+            }
             fun group(title: String, list: List<Station>) = section(title, list, state, online, vm) { assigning = it }
             group("NTS", Stations.ntsLive)
             group("NTS Infinite Mixtapes", state.mixtapes)
@@ -189,8 +193,8 @@ private fun LazyGridScope.section(
     items(list, key = { it.id }) { s ->
         StationTile(
             station = s.copy(imageUrl = state.liveShows[s.id]?.imageUrl ?: s.imageUrl),
-            selected = state.current?.id == s.id,
-            enabled = online,
+            selected = (if (state.castDevice != null) state.castStation?.id else state.current?.id) == s.id,
+            enabled = online || state.castDevice != null,
             onClick = { vm.playStation(s) },
             onLongClick = { onLongClick(s) },
             onImageError = vm::logMessage,
@@ -264,6 +268,28 @@ private fun StationTile(
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.align(Alignment.BottomStart).padding(8.dp),
             )
+        }
+    }
+}
+
+/** Shown while casting: station taps go to the cast device or group, not to the speaker alone. */
+@Composable
+private fun CastingCard(device: String, station: Station?, vm: SpeakerViewModel) {
+    androidx.compose.material3.Surface(
+        color = MaterialTheme.colorScheme.primaryContainer,
+        contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+        shape = RoundedCornerShape(16.dp),
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text("Casting to $device", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                Text(
+                    station?.let { "Playing ${it.name}" } ?: "Tap a station to play it there",
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+            }
+            TextButton(onClick = vm::stopCasting) { Text("Stop") }
         }
     }
 }

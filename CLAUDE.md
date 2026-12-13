@@ -16,7 +16,7 @@ Android app (Kotlin, Jetpack Compose, single module `app`) that replaces the Aud
 - Test firmware assumptions on the real speaker: a mock built from the app's assumptions missed `getPlayerStatus` being unsupported.
 
 ## Conventions
-- No networking libraries: HttpURLConnection plus coroutines on Dispatchers.IO.
+- No networking libraries: HttpURLConnection plus coroutines on Dispatchers.IO. The one exception is the Google Cast SDK (`net/CastController.kt`), needed for casting to speaker groups.
 - Every network failure goes through `log()`, so it appears in Diagnostics → Copy report.
 - When the user pastes a diagnostics report, use the raw `getStatusEx` / `getPlayerStatus` JSON in it to adjust the parsing.
 

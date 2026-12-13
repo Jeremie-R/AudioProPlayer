@@ -4,6 +4,7 @@ import android.app.Application
 import android.net.Uri
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.roberrini.audiopro.net.CastController
 import com.roberrini.audiopro.net.DeviceInfo
 import com.roberrini.audiopro.net.Discovery
 import com.roberrini.audiopro.net.FoundSpeaker
@@ -63,6 +64,9 @@ data class UiState(
     val current: Station? = null,
     val liveShows: Map<String, LiveShow> = emptyMap(),
     val network: NetworkInfo? = null,
+    /** The Google Cast device or group being cast to, or null. */
+    val castDevice: String? = null,
+    val castStation: Station? = null,
     val endpointTests: List<String> = emptyList(),
     val testing: Boolean = false,
     val log: List<String> = emptyList(),
@@ -76,6 +80,7 @@ class SpeakerViewModel(app: Application) : AndroidViewModel(app) {
     private val store = SpeakerStore(app)
     private val discovery = Discovery(app, ::log)
     private val networkMonitor = NetworkMonitor(app, ::onNetworkChanged)
+    private val cast = CastController(app, ::log, ::onCastDevice)
     private val _state = MutableStateFlow(UiState())
     val state: StateFlow<UiState> = _state.asStateFlow()
 
@@ -122,6 +127,28 @@ class SpeakerViewModel(app: Application) : AndroidViewModel(app) {
 
     override fun onCleared() {
         networkMonitor.stop()
+        cast.release()
+    }
+
+    /** A cast session opened: play the station that's on, so picking a group is enough to start. */
+    private fun onCastDevice(name: String?) {
+        val before = _state.value.castDevice
+        _state.update { it.copy(castDevice = name, castStation = if (name == null) null else it.castStation) }
+        if (name != null && before == null && _state.value.castStation == null) {
+            (_state.value.current ?: store.lastStation())?.let(::castStation)
+        }
+    }
+
+    private fun castStation(station: Station) {
+        val image = _state.value.liveShows[station.id]?.imageUrl ?: station.imageUrl
+        if (cast.play(Stations.presetName(station), station.url, image)) {
+            _state.update { it.copy(castStation = station, message = "Casting ${station.name}") }
+        }
+    }
+
+    fun stopCasting() {
+        cast.stop()
+        _state.update { it.copy(castDevice = null, castStation = null) }
     }
 
     /** Back on Wi‑Fi: retry now instead of waiting out the reconnect back-off. */
@@ -476,6 +503,11 @@ class SpeakerViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun playStation(station: Station, preset: SpeakerPreset? = null) {
+        // While casting, a station goes to the cast group, not to this speaker alone.
+        if (preset == null && cast.isCasting) {
+            store.saveLastStation(station)
+            return castStation(station)
+        }
         store.saveLastStation(station)
         liveShowsRefreshAt = 0
         ignoreSpeakerTrackUntil = System.currentTimeMillis() + 5000
